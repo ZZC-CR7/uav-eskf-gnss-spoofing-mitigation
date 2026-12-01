@@ -203,8 +203,8 @@ def make_fig2():
     trc = pd.read_csv(RES / "exp2_trace_pure_ind.csv")
     df2 = pd.read_csv(RES / "exp2_pure_ins_ablation.csv")
 
-    fig = plt.figure(figsize=(11.0, 7.6))
-    gs = fig.add_gridspec(3, 2, height_ratios=[1.0, 1.0, 1.15], hspace=0.38, wspace=0.26)
+    fig = plt.figure(figsize=(11.0, 8.6))
+    gs = fig.add_gridspec(3, 2, height_ratios=[1.0, 1.0, 1.15], hspace=0.58, wspace=0.26)
 
     plot_methods = ["none", "hard_novg", "hard_vg", "soft_vg", "oracle"]
     styles = {
