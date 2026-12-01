@@ -46,6 +46,7 @@ C = {
     "nis":        "#9CA3AF",  # light gray
     "huber":      "#D97706",  # amber
     "igg3":       "#B91C1C",  # deep crimson
+    "mcckf":      "#BE185D",  # magenta-rose (MCCKF)
     "cusum":      "#7C3AED",  # violet
     "hard_novg":  "#EA580C",  # vivid orange
     "hard_vg":    "#0284C7",  # sky blue
@@ -59,6 +60,7 @@ LABELS = {
     "nis":        "NIS-Adaptive",
     "huber":      "Huber RKF",
     "igg3":       "IGG-III RKF",
+    "mcckf":      "MCCKF",
     "cusum":      "CUSUM Gate",
     "hard_novg":  "Hard (no VG)",
     "hard_vg":    "Hard + VG",
@@ -296,10 +298,10 @@ def make_fig3():
     ax1.legend(loc="upper left", ncol=2, frameon=True)
 
     # Panel (b): Post-Attack Lock-Out Trap at t = 360 s (60 s after spoofing stops!)
-    lock_m = ["huber", "igg3", "cusum", "soft_vg", "soft_vg_re", "oracle"]
+    lock_m = ["huber", "igg3", "mcckf", "cusum", "soft_vg", "soft_vg_re", "oracle"]
     pulls_b = [1.0, 2.0]
     xb = np.arange(len(pulls_b))
-    bw2 = 0.13
+    bw2 = 0.112
     for idx_m, m in enumerate(lock_m):
         means, cis = [], []
         for vp in pulls_b:
@@ -307,18 +309,18 @@ def make_fig3():
             means.append(vals.mean())
             cis.append(1.96 * vals.std(ddof=1) / np.sqrt(len(vals)))
         off = (idx_m - (len(lock_m) - 1) / 2) * bw2
-        ax2.bar(xb + off, means, width=bw2 * 0.90, yerr=cis, capsize=2.2,
+        ax2.bar(xb + off, means, width=bw2 * 0.90, yerr=cis, capsize=2.0,
                 color=C[m], edgecolor="#1F2937", linewidth=0.45,
                 label=LABELS[m], error_kw=dict(lw=0.8))
         for j, val in enumerate(means):
-            ax2.text(xb[j] + off, val + cis[j] + 6.0, f"{val:.1f}",
-                     ha="center", va="bottom", fontsize=7.2, rotation=90)
+            ax2.text(xb[j] + off, val + cis[j] + 7.0, f"{val:.1f}",
+                     ha="center", va="bottom", fontsize=6.9, rotation=90)
     ax2.set_xticks(xb)
     ax2.set_xticklabels([f"$v_{{\\mathrm{{pull}}}} = {vp:.1f}$ m/s" for vp in pulls_b])
     ax2.set_ylabel("Post-Attack Residual Error at $t=360$ s [m]")
-    ax2.set_ylim(0, 480)
+    ax2.set_ylim(0, 580)
     ax2.set_title("(b) Post-Attack Lock-Out Trap (60 s After Attack Ends)", loc="left")
-    ax2.legend(loc="upper left", ncol=2, frameon=True)
+    ax2.legend(loc="upper left", ncol=2, frameon=True, fontsize=7.6)
 
     save_fig(fig, "fig3_main_mc_and_lockout")
 
@@ -451,25 +453,26 @@ def make_fig6():
     fig = plt.figure(figsize=(12.8, 4.4))
     gs = fig.add_gridspec(1, 3, width_ratios=[1.40, 1.0, 1.0], wspace=0.46)
 
-    # Panel (a): Recovery trace vs IGG-III lockout
+    # Panel (a): Recovery trace vs IGG-III & MCCKF lockout
     ax1 = fig.add_subplot(gs[0, 0])
     ax1.axvspan(120, 300, color="#FEE2E2", alpha=0.45, zorder=0)
-    for m, ls in [("igg3", "-."), ("soft_vg", "--"), ("soft_vg_re", "-"), ("oracle", ":")]:
+    for m, ls in [("mcckf", "-."), ("igg3", "--"), ("soft_vg", (0, (3, 1.5))), ("soft_vg_re", "-"), ("oracle", ":")]:
         sub = trc[trc.method == m]
-        ax1.plot(sub["t"], sub["p_err"], color=C[m], ls=ls, label=LABELS[m])
+        if len(sub) > 0:
+            ax1.plot(sub["t"], sub["p_err"], color=C[m], ls=ls, label=LABELS[m])
     sub_re = trc[trc.method == "soft_vg_re"]
     re_pts = sub_re[sub_re["reacq_event"] == True]
     if len(re_pts) > 0:
         t_re = float(re_pts["t"].iloc[0])
         ax1.axvline(t_re, color="#7C3AED", ls="--", lw=1.2)
-        ax1.annotate(f"Re-acq.\n($t={t_re:.0f}$ s)", xy=(t_re, 15), xytext=(t_re - 50, 105),
+        ax1.annotate(f"Re-acq.\n($t={t_re:.0f}$ s)", xy=(t_re, 15), xytext=(t_re - 52, 115),
                      fontsize=7.8, color="#5B21B6", fontweight="bold",
                      arrowprops=dict(arrowstyle="->", color="#7C3AED", lw=1.0))
     ax1.set_xlim(100, 360)
     ax1.set_xlabel("Flight Time [s]")
     ax1.set_ylabel("Horizontal Position Error [m]")
-    ax1.set_title("(a) Recovery vs. IGG-III Lock-Out ($2.0$ m/s)", loc="left")
-    ax1.legend(loc="upper left", frameon=True, fontsize=7.5)
+    ax1.set_title("(a) Recovery vs. Robust-KF Lock-Out ($2.0$ m/s)", loc="left")
+    ax1.legend(loc="upper left", frameon=True, fontsize=7.3)
 
     # Panel (b): Velocity gate multiplier k_v sensitivity
     ax2 = fig.add_subplot(gs[0, 1])
@@ -545,22 +548,23 @@ def make_fig7():
     # Panel (b): Time-series error on unseen lap_080
     ax2 = fig.add_subplot(gs[0, 1])
     ax2.axvspan(75, 195, color="#FEE2E2", alpha=0.45, zorder=0)
-    for m, ls in [("none", "-"), ("igg3", "-."), ("soft_vg", "--"), ("soft_vg_re", "-"), ("oracle", ":")]:
-        ax2.plot(show["t"], show[f"{m}_err"], color=C[m], ls=ls, label=LABELS[m])
+    for m, ls in [("none", "-"), ("igg3", "-."), ("mcckf", (0, (4, 1.5))), ("soft_vg", "--"), ("soft_vg_re", "-"), ("oracle", ":")]:
+        if f"{m}_err" in show.columns:
+            ax2.plot(show["t"], show[f"{m}_err"], color=C[m], ls=ls, label=LABELS[m])
     ax2.set_xlim(40, show["t"].max())
     ax2.set_xlabel("Flight Time [s]")
     ax2.set_ylabel("Horizontal Position Error [m]")
     ax2.set_title("(b) Error & Recovery Trace (lap_080, $v_{\\mathrm{pull}}=2.0$ m/s)", loc="left")
-    ax2.legend(loc="upper left", frameon=True, fontsize=7.6)
+    ax2.legend(loc="upper left", frameon=True, fontsize=7.4, ncol=2)
 
     # Panel (c): Full 24-trial (8 unseen laps x 3 dirs) real hardware summary across all 5 conditions
     ax3 = fig.add_subplot(gs[1, :])
     conds = ["step_0.5", "step_1.0", "step_2.0", "step_3.0", "ramp_0.05"]
     cond_labels = ["Step 0.5 m/s\n(Sub-Gust Floor)", "Step 1.0 m/s\n(Transition)",
                    "Step 2.0 m/s", "Step 3.0 m/s", "Zero-Shot Ramp\n0.05 m/s$^2$"]
-    show_m = ["none", "huber", "igg3", "cusum", "hard_vg", "soft_vg", "soft_vg_re", "oracle"]
+    show_m = ["none", "huber", "igg3", "mcckf", "cusum", "hard_vg", "soft_vg", "soft_vg_re", "oracle"]
     x = np.arange(len(conds))
-    bw = 0.102
+    bw = 0.092
     for idx_m, m in enumerate(show_m):
         means, cis = [], []
         for cd in conds:
@@ -568,20 +572,98 @@ def make_fig7():
             means.append(vals.mean())
             cis.append(1.96 * vals.std(ddof=1) / np.sqrt(len(vals)))
         off = (idx_m - (len(show_m) - 1) / 2) * bw
-        ax3.bar(x + off, means, width=bw * 0.90, yerr=cis, capsize=2.0,
+        ax3.bar(x + off, means, width=bw * 0.90, yerr=cis, capsize=1.8,
                 color=C[m], edgecolor="#1F2937", linewidth=0.45,
-                label=LABELS[m], error_kw=dict(lw=0.75))
+                label=LABELS[m], error_kw=dict(lw=0.72))
     ax3.set_xticks(x)
     ax3.set_xticklabels(cond_labels, fontsize=8.8)
+    ax3.set_ylim(0, 380)
     ax3.set_ylabel("Attack-Window Horizontal RMSE [m]")
     ax3.set_title("(c) Unseen Cross-Session Pixhawk 6X Benchmark (24 Trials/Condition = 8 Unseen Laps × 3 Pull Directions, 95% CI)", loc="left")
-    ax3.legend(loc="upper left", ncol=4, frameon=True, fontsize=7.8)
+    ax3.legend(loc="upper left", ncol=5, frameon=True, fontsize=7.5)
 
     save_fig(fig, "fig7_real_pixhawk6x")
 
 
+# =============================================================================
+# Fig. 8: Classifier Backbones, Benign Wind-Shear Boundary & Post-Attack Median
+# =============================================================================
+def make_fig8():
+    df9a = pd.read_csv(RES / "exp9a_classifiers.csv")
+    df9b = pd.read_csv(RES / "exp9b_wind_shear.csv")
+    df1 = pd.read_csv(RES / "exp1_main_mc.csv")
+
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(13.8, 4.3), gridspec_kw={"wspace": 0.48})
+
+    # Panel (a): Classifier Backbone Generalization on Real Pixhawk 6X (AUC vs Benign FPR)
+    sub_r = df9a[df9a.domain == "real_pixhawk"].copy()
+    order = ["LogReg", "RF_50_d8", "RF_300_d12", "HistGB", "MLP_64_32"]
+    pretty = ["LogReg\n(0.11ms)", "RF-50\n(1.20ms)", "RF-300\n(5.92ms)",
+              "HistGB\n(0.98ms)", "MLP\n(0.11ms)"]
+    sub_r = sub_r.set_index("model").loc[order]
+    x = np.arange(len(order))
+    b1 = ax1.bar(x - 0.19, sub_r["roc_auc"] * 100.0, width=0.36, color="#1D4ED8",
+                 edgecolor="#1F2937", lw=0.5, label="ROC-AUC [%]")
+    b2 = ax1.bar(x + 0.19, sub_r["benign_fpr_pct"], width=0.36, color="#DC2626",
+                 edgecolor="#1F2937", lw=0.5, label="Benign FPR [%]")
+    for i, (auc_v, fpr_v) in enumerate(zip(sub_r["roc_auc"] * 100.0, sub_r["benign_fpr_pct"])):
+        ax1.text(x[i] - 0.19, auc_v + 1.8, f"{auc_v:.1f}", ha="center", fontsize=7.1, color="#1E3A8A", fontweight="bold")
+        ax1.text(x[i] + 0.19, fpr_v + 1.8, f"{fpr_v:.1f}", ha="center", fontsize=7.1, color="#991B1B", fontweight="bold")
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(pretty, fontsize=7.5)
+    ax1.set_ylim(0, 112)
+    ax1.set_ylabel("Score / False-Alarm Rate [%]")
+    ax1.set_title("(a) Real Pixhawk 6X Classifier Ablation", loc="left")
+    ax1.legend(loc="upper right", frameon=True, fontsize=7.6)
+
+    # Panel (b): Exp 9B Benign Physical Wind-Shear Stress Test (0-3 m/s)
+    g9b = df9b.groupby("shear_ms")
+    dws = sorted(df9b["shear_ms"].unique())
+    fpr_m = [g9b["post_shear_fpr"].mean()[d] * 100.0 for d in dws]
+    fpr_ci = [1.96 * g9b["post_shear_fpr"].std()[d] / np.sqrt(g9b["post_shear_fpr"].count()[d]) * 100.0 for d in dws]
+    rmse_m = [g9b["rmse_soft_vg_re"].mean()[d] for d in dws]
+    rmse_ci = [1.96 * g9b["rmse_soft_vg_re"].std()[d] / np.sqrt(g9b["rmse_soft_vg_re"].count()[d]) for d in dws]
+    l1 = ax2.errorbar(dws, fpr_m, yerr=fpr_ci, marker="o", color="#DC2626", capsize=3, label="Post-Shear FPR [%]")
+    ax2.axvspan(-0.1, 0.65, color="#DCFCE7", alpha=0.55, zorder=0)
+    ax2.set_xlim(-0.1, 3.15)
+    ax2.set_ylim(-3, 118)
+    ax2.set_xlabel("Benign Wind-Shear Step $\\Delta w$ [m/s] (15 s Ramp)")
+    ax2.set_ylabel("Post-Shear Benign FPR [%]", color="#DC2626")
+    ax2.tick_params(axis="y", labelcolor="#DC2626")
+    ax2_r = ax2.twinx()
+    ax2_r.spines["top"].set_visible(False)
+    l2 = ax2_r.errorbar(dws, rmse_m, yerr=rmse_ci, marker="s", ls="--", color="#1D4ED8", capsize=3, label="Soft+VG+Re RMSE [m]")
+    ax2_r.set_ylabel("Post-Shear Tracking RMSE [m]", color="#1D4ED8")
+    ax2_r.tick_params(axis="y", labelcolor="#1D4ED8")
+    ax2_r.set_ylim(-5, 290)
+    ax2.legend([l1, l2], ["Post-Shear FPR (left)", "Tracking RMSE (right)"],
+               loc="upper left", frameon=True, fontsize=7.4)
+    ax2.set_title("(b) Benign Physical Wind-Shear Boundary", loc="left")
+
+    # Panel (c): Mean vs. Median Post-Attack Residual at t=360 s (Exp 1, 2.0 m/s)
+    m_list = ["huber", "igg3", "mcckf", "cusum", "soft_vg", "soft_vg_re", "oracle"]
+    m_short = ["Huber", "IGG-III", "MCCKF", "CUSUM", "Soft+VG", "Proposed", "Oracle"]
+    sub2 = df1[df1.pull == 2.0]
+    means = [sub2[sub2.method == m]["post_err_360"].mean() for m in m_list]
+    meds = [sub2[sub2.method == m]["post_err_360"].median() for m in m_list]
+    xc = np.arange(len(m_list))
+    ax3.bar(xc - 0.19, means, width=0.36, color="#64748B", edgecolor="#1F2937", lw=0.5, label="Mean Post@360 [m]")
+    ax3.bar(xc + 0.19, meds, width=0.36, color="#0D9488", edgecolor="#1F2937", lw=0.5, label="Median Post@360 [m]")
+    for i, (mn, md) in enumerate(zip(means, meds)):
+        ax3.text(xc[i] - 0.19, mn + 8, f"{mn:.0f}" if mn >= 20 else f"{mn:.1f}", ha="center", fontsize=6.8, rotation=90)
+        ax3.text(xc[i] + 0.19, md + 8, f"{md:.0f}" if md >= 20 else f"{md:.2f}", ha="center", fontsize=6.8, rotation=90, color="#0F766E", fontweight="bold")
+    ax3.set_xticks(xc)
+    ax3.set_xticklabels(m_short, fontsize=7.6, rotation=22, ha="right")
+    ax3.set_ylim(0, 485)
+    ax3.set_ylabel("Post-Attack Error at $t=360$ s [m]")
+    ax3.set_title("(c) Mean vs. Median Recovery ($2.0$ m/s)", loc="left")
+    ax3.legend(loc="upper right", frameon=True, fontsize=7.5)
+
+    save_fig(fig, "fig8_classifiers_and_windshear")
+
+
 if __name__ == "__main__":
-    print("Generating all 7 publication figures...", flush=True)
+    print("Generating all 8 publication figures...", flush=True)
     make_fig1()
     make_fig2()
     make_fig3()
@@ -589,4 +671,5 @@ if __name__ == "__main__":
     make_fig5()
     make_fig6()
     make_fig7()
-    print("ALL 7 FIGURES GENERATED SUCCESSFULLY!", flush=True)
+    make_fig8()
+    print("ALL 8 FIGURES GENERATED SUCCESSFULLY!", flush=True)

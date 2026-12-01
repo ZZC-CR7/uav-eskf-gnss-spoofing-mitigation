@@ -95,7 +95,8 @@ class Trajectory3D:
 
     def __init__(self, dt=0.01, t_total=360.0, seed=0,
                  wind_speed=2.0, wind_gust_std=0.35, wind_tau=15.0,
-                 straight_cruise=False):
+                 straight_cruise=False,
+                 wind_shear_step=0.0, wind_shear_t=180.0, wind_shear_dur=15.0):
         self.dt = dt
         self.t_total = t_total
         self.n = int(round(t_total / dt))
@@ -121,6 +122,13 @@ class Trajectory3D:
                 self.wind[i] = w0 + gust
         else:
             self.wind[:] = w0
+        # Optional benign non-stationary horizontal wind-shear front (smooth cosine ramp)
+        if wind_shear_step > 0.0:
+            shear_dir = rng.uniform(0.0, 2.0 * np.pi)
+            du = wind_shear_step * np.array([np.cos(shear_dir), np.sin(shear_dir)])
+            tau = np.clip((self.t - wind_shear_t) / max(wind_shear_dur, 1e-3), 0.0, 1.0)
+            profile = 0.5 * (1.0 - np.cos(np.pi * tau))
+            self.wind += profile[:, None] * du[None, :]
         self.wind_speed_nom = float(wind_speed)
 
         # Air-relative maneuver script (proper deg/s -> rad/s!)

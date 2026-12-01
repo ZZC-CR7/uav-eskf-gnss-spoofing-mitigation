@@ -33,7 +33,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 TRAIN_LAPS = [BASE / f"lap_{k:03d}" for k in [1, 2, 3, 4, 20, 21, 40, 41]]
 TEST_LAPS = [BASE / f"lap_{k:03d}" for k in [50, 51, 60, 61, 70, 71, 80, 81]]
-METHODS = ["none", "nis", "huber", "igg3", "cusum",
+METHODS = ["none", "nis", "huber", "igg3", "mcckf", "cusum",
            "hard_novg", "hard_vg", "soft_vg", "soft_vg_re", "oracle"]
 T_ATK = 75.0
 T_END = 195.0

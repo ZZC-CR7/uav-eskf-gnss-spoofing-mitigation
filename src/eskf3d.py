@@ -244,6 +244,10 @@ def _robust_weights(u, mode="huber"):
         w[mid] = (k0 / u[mid]) * (((k1 - u[mid]) / (k1 - k0)) ** 2)
         w[u > k1] = 1e-8
         return w
+    elif mode == "mcckf":
+        # Maximum Correntropy Criterion KF with Gaussian kernel (bandwidth sigma=3.0)
+        sigma_mcc = 3.0
+        return np.maximum(np.exp(-0.5 * (u / sigma_mcc) ** 2), 1e-8)
     raise ValueError(f"Unknown robust mode: {mode}")
 
 
@@ -256,6 +260,7 @@ def run_eskf_strategy(sensors, method="soft_vg_re", p_spoof_gnss=None,
                       w_hat_gnss=None,
                       p_lo=0.3, p_hi=0.9, lam_p=1e6, lam_v=1e8,
                       vel_gate_k=4.0, reengage_win=10, reengage_std=2.5,
+                      reengage_slope=0.35,
                       use_airdata_coasting=True, sigma_adr=1.2,
                       record_trace=False):
     """Run the 15-state 3D ESKF with any of the 10 mitigation strategies.
@@ -388,6 +393,9 @@ def run_eskf_strategy(sensors, method="soft_vg_re", p_spoof_gnss=None,
             elif method == "igg3":
                 eskf.update_gnss_robust(z_p, z_v, mode="igg3", r_pos0=r_pos0, r_vel0=r_vel0)
 
+            elif method == "mcckf":
+                eskf.update_gnss_robust(z_p, z_v, mode="mcckf", r_pos0=r_pos0, r_vel0=r_vel0)
+
             elif method == "cusum":
                 Sp = eskf.P[0:3, 0:3] + np.diag([r_pos0] * 3)
                 Sv = eskf.P[3:6, 3:6] + np.diag([r_vel0] * 3)
@@ -489,7 +497,7 @@ def run_eskf_strategy(sensors, method="soft_vg_re", p_spoof_gnss=None,
                             nu_arr = np.asarray(reacq_nu_hist, dtype=float)
                             nu_std = float(np.std(nu_arr))
                             nu_slope = abs(float(nu_arr[-1] - nu_arr[0])) / max(len(nu_arr) - 1, 1)
-                            if nu_std < reengage_std and nu_slope < 0.35:
+                            if nu_std < reengage_std and nu_slope < reengage_slope:
                                 in_mitigation = False
                                 reacq_fired = True
                                 eskf.P[0:3, 0:3] += np.eye(3) * max(100.0, nu_p_norm ** 2)

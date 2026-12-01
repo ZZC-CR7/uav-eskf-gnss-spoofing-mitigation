@@ -35,7 +35,7 @@ T_TOTAL = 360.0
 T_ATTACK = 120.0
 T_END = 300.0
 PULLS = [0.2, 0.5, 1.0, 2.0]
-METHODS = ["none", "nis", "huber", "igg3", "cusum",
+METHODS = ["none", "nis", "huber", "igg3", "mcckf", "cusum",
            "hard_novg", "hard_vg", "soft_vg", "soft_vg_re", "oracle"]
 N_JOBS = 20
 
