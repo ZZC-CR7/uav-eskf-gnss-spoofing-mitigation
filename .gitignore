@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+
+# Raw external hardware datasets (re-downloadable via scripts/download_idf_ds.py)
+data/idf_pixhawk/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

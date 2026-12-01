@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use this code or benchmark results, please cite the accompanying manuscript."
+title: "Mitigating Delay-Window State Contamination and Post-Attack Lock-Out in Fixed-Wing UAV 3D INS/GNSS Navigation Under Gradual GNSS Spoofing"
+type: software
+authors:
+  - family-names: Zhu
+    given-names: Zechuan
+    affiliation: "Nanjing University of Science and Technology, Nanjing 210094, Jiangsu, China"
+    orcid: "https://orcid.org/0009-0003-0697-7795"
+    email: "925101760350@njust.edu.cn"
+license: MIT
+repository-code: "https://github.com/ZZC-CR7/uav-eskf-gnss-spoofing-mitigation"
+keywords:
+  - INS/GNSS integrated navigation
+  - GNSS spoofing mitigation
+  - 3D error-state Kalman filter
+  - air-data dead reckoning
+  - robust filtering
+  - fixed-wing UAV
+preferred-citation:
+  type: article
+  authors:
+    - family-names: Zhu
+      given-names: Zechuan
+      orcid: "https://orcid.org/0009-0003-0697-7795"
+  title: "Mitigating Delay-Window State Contamination and Post-Attack Lock-Out in Fixed-Wing UAV 3D INS/GNSS Navigation Under Gradual GNSS Spoofing"
+  journal: "Measurement"
+  year: 2026
