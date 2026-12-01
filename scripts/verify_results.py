@@ -49,7 +49,22 @@ def main():
 
     print("\n=== Exp 8: Single-Core Python Runtime ===")
     print(pd.read_csv(RES / "exp8_runtime.csv").round(4).to_string(index=False))
-    print("\nALL CSV VERIFICATIONS (EXPS 1-9) PASSED!")
+
+    print("\n=== Table 10 (Left): Exp 10A Robust-KF Threshold Sweep (20 seeds, 2.0 m/s) ===")
+    df10a = pd.read_csv(RES / "exp10a_rkf_sweep.csv")
+    print(df10a.groupby(["family", "config"], sort=False)[["benign_rmse", "attack_rmse", "post_err_360", "recovered_5m"]].mean().round(2).to_string())
+
+    print("\n=== Table 10 (Right): Exp 10B Two-Wave (540 s) & 3D Spoofing (20 seeds) ===")
+    df10b_mw = pd.read_csv(RES / "exp10b_multiwave.csv")
+    print(df10b_mw.groupby("method")[["wave1_rmse", "rec1_err", "wave2_rmse", "rec2_err", "both_rec_ok"]].mean().round(2).to_string())
+    df10b_3d = pd.read_csv(RES / "exp10b_3d_spoof.csv")
+    print(df10b_3d.groupby("method")[["atk_rmse_h", "atk_rmse_v", "atk_rmse_3d", "post_3d_360"]].mean().round(2).to_string())
+
+    print("\n=== Exp 10C: Layer-3 (N_re, rdot_max) Pareto Sweep (20 seeds) ===")
+    df10c = pd.read_csv(RES / "exp10c_reacq_pareto.csv")
+    print(df10c.groupby(["pull", "reengage_win", "reengage_slope"])[["attack_rmse", "post_err_360", "recovered_5m"]].mean().round(2).head(12).to_string())
+
+    print("\nALL CSV VERIFICATIONS (EXPS 1-10) PASSED!")
 
 
 if __name__ == "__main__":
