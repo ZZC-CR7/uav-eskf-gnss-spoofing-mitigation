@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Generate 7 publication-grade figures (300-DPI PNG + vector PDF) for the
-Measurement (Elsevier) manuscript from executed CSV outputs in ../results/.
+"""Generate Figures 1-8 (300-DPI PNG + vector PDF) for the Aerospace Systems
+(Springer Nature) manuscript directly from executed CSV outputs in ../results/.
 """
 import pathlib
 import numpy as np
 import pandas as pd
+from scipy import stats
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
@@ -42,31 +43,33 @@ mpl.rcParams.update({
 
 # Colorblind-safe Okabe-Ito + refined accents
 C = {
-    "none":       "#6B7280",  # slate gray
-    "nis":        "#9CA3AF",  # light gray
-    "huber":      "#D97706",  # amber
-    "igg3":       "#B91C1C",  # deep crimson
-    "mcckf":      "#BE185D",  # magenta-rose (MCCKF)
-    "cusum":      "#7C3AED",  # violet
-    "hard_novg":  "#EA580C",  # vivid orange
-    "hard_vg":    "#0284C7",  # sky blue
-    "soft_vg":    "#0D9488",  # teal
-    "soft_vg_re": "#1D4ED8",  # royal blue (proposed full)
-    "oracle":     "#111827",  # near-black dashed
+    "none":        "#6B7280",  # slate gray
+    "nis":         "#9CA3AF",  # light gray
+    "huber":       "#D97706",  # amber
+    "igg3":        "#B91C1C",  # deep crimson
+    "mcckf":       "#BE185D",  # magenta-rose (CW-ESKF)
+    "fp_mckf_3.0": "#831843",  # dark burgundy (FP-MCKF, Chen et al. 2017)
+    "cusum":       "#7C3AED",  # violet
+    "hard_novg":   "#EA580C",  # vivid orange
+    "hard_vg":     "#0284C7",  # sky blue
+    "soft_vg":     "#0D9488",  # teal
+    "soft_vg_re":  "#1D4ED8",  # royal blue (proposed full)
+    "oracle":      "#111827",  # near-black dashed
 }
 
 LABELS = {
-    "none":       "Unprotected",
-    "nis":        "NIS-Adaptive",
-    "huber":      "Huber RKF",
-    "igg3":       "IGG-III RKF",
-    "mcckf":      "MCCKF",
-    "cusum":      "CUSUM Gate",
-    "hard_novg":  "Hard (no VG)",
-    "hard_vg":    "Hard + VG",
-    "soft_vg":    "Soft + VG",
-    "soft_vg_re": "Proposed (Soft+VG+Re)",
-    "oracle":     "Oracle Bound",
+    "none":        "Unprotected",
+    "nis":         "MA-NIS",
+    "huber":       "Huber RKF",
+    "igg3":        "IGG-III RKF",
+    "mcckf":       "CW-ESKF",
+    "fp_mckf_3.0": "FP-MCKF (Chen '17)",
+    "cusum":       "1-Sided CUSUM",
+    "hard_novg":   "Hard (no VG)",
+    "hard_vg":     "Hard + VG",
+    "soft_vg":     "Soft + VG",
+    "soft_vg_re":  "Proposed (Soft+VG+Re)",
+    "oracle":      "Known-Mask Ref.",
 }
 
 
@@ -120,14 +123,14 @@ def make_fig1():
     z_bot = FancyBboxPatch((2.40, 0.25), 9.15, 2.52, boxstyle="round,pad=0.04,rounding_size=0.12",
                            facecolor="#F0FDF4", edgecolor="#86EFAC", linewidth=1.2, linestyle="--", zorder=1)
     ax.add_patch(z_bot)
-    ax.text(2.56, 2.58, "Protected 15-State 3D Quaternion ESKF with Three-Layer Mitigation & Safe Recovery",
+    ax.text(2.56, 2.58, "Protected 15-State 3D Quaternion ESKF with Three-Layer Mitigation & Re-Acquisition",
             fontsize=8.6, fontweight="bold", color="#166534", va="center", zorder=8,
             bbox=dict(boxstyle="round,pad=0.14", fc="#F0FDF4", ec="none", alpha=0.96))
 
     # --- Left Sensor Column (x = 0.18..1.90) ---
     box(0.18, 4.00, 1.72, 1.15, "GNSS Receiver\n(1 Hz Pos + Vel)\nPotentially Spoofed",
         fc="#FEF2F2", ec="#DC2626", lw=1.5, bold=True, tc="#991B1B")
-    box(0.18, 2.35, 1.72, 1.15, "Strapdown IMU\n(100 Hz Accel/Gyro)\n+ Baro & Mag Yaw",
+    box(0.18, 2.35, 1.72, 1.15, "Strapdown IMU\n(100 Hz Accel/Gyro)\n+ Baro & Heading Aid",
         fc="#F1F5F9", ec="#475569", lw=1.35, bold=True)
     box(0.18, 0.65, 1.72, 1.15, "Pitot Airspeed\n(10 Hz True Airspeed)\nSpoof-Immune",
         fc="#ECFDF5", ec="#059669", lw=1.5, bold=True, tc="#065F46")
@@ -145,11 +148,11 @@ def make_fig1():
     # --- Bottom Protected ESKF + 3 Layers (y = 0.48..2.32) ---
     box(2.60, 0.50, 1.90, 1.80, "15-State 3D ESKF\nPropagation (100 Hz)\n$\\delta x=[\\delta p,\\delta v,\\delta\\theta,$\n$\\delta b_a,\\delta b_g]^T$\n+ Baro / Yaw",
         fc="#FFFFFF", ec="#15803D", lw=1.4)
-    box(4.85, 1.48, 2.10, 0.84, "Layer 1: Zero-Latency\nVelocity Gate ($\\|\\nu_v\\|>\\tau_v$)\nBlocks $v,b_a,\\theta$ Contamination",
+    box(4.85, 1.48, 2.10, 0.84, "Layer 1: Epoch-1\nVelocity Gate ($\\|\\nu_v\\|>\\tau_v$)\nBlocks $v,b_a,\\theta$ Contamination",
         fc="#FEF9C3", ec="#CA8A04", lw=1.4, fs=7.7)
     box(4.85, 0.46, 2.10, 0.84, "Layer 2: Quadratic Soft Gate\n$R_{\\mathrm{eff}}=R_0\\lambda(p_s)$ + 2s Latch\n+ Pitot ADR Coasting",
         fc="#CCFBF1", ec="#0D9488", lw=1.4, fs=7.7)
-    box(7.32, 0.82, 2.12, 1.18, "Layer 3: Safe Re-Acquisition\n$p_s < p_{\\mathrm{lo}}$ & Vel Consistent\n& Stationary $\\nu_p$ (std, slope)\n+ Covariance Reset",
+    box(7.32, 0.82, 2.12, 1.18, "Layer 3: Re-Acquisition\n$p_s < p_{\\mathrm{lo}}$ & Vel Consistent\n& Stationary $\\nu_p$ (std, slope)\n+ Covariance Reset",
         fc="#EDE9FE", ec="#7C3AED", lw=1.4, fs=7.7)
     box(9.78, 0.82, 1.58, 1.18, "Resilient 3D\nNav Output\n$\\hat{p}, \\hat{v}, \\hat{q}$\n(Joseph Update)",
         fc="#DCFCE7", ec="#15803D", lw=1.6, bold=True, tc="#14532D")
@@ -206,13 +209,13 @@ def make_fig2():
     fig = plt.figure(figsize=(11.0, 8.6))
     gs = fig.add_gridspec(3, 2, height_ratios=[1.0, 1.0, 1.15], hspace=0.58, wspace=0.26)
 
-    plot_methods = ["none", "hard_novg", "hard_vg", "soft_vg", "oracle"]
+    plot_methods = ["none", "hard_novg", "hard_vg", "soft_vg_re", "oracle"]
     styles = {
-        "none":      dict(color=C["none"], ls="-", lw=1.6),
-        "hard_novg": dict(color=C["hard_novg"], ls="-", lw=2.0),
-        "hard_vg":   dict(color=C["hard_vg"], ls="-.", lw=1.8),
-        "soft_vg":   dict(color=C["soft_vg_re"], ls="-", lw=2.0),
-        "oracle":    dict(color=C["oracle"], ls="--", lw=1.5),
+        "none":       dict(color=C["none"], ls="-", lw=1.6),
+        "hard_novg":  dict(color=C["hard_novg"], ls="-", lw=2.0),
+        "hard_vg":    dict(color=C["hard_vg"], ls="-.", lw=1.8),
+        "soft_vg_re": dict(color=C["soft_vg_re"], ls="-", lw=2.0),
+        "oracle":     dict(color=C["oracle"], ls="--", lw=1.5),
     }
 
     panels = [
@@ -242,7 +245,7 @@ def make_fig2():
         ("tactical", False, "Tactical IMU\n(Pure INS)"),
         ("mems_consumer", True, "Consumer MEMS\n(+ Pitot ADR)"),
     ]
-    bar_methods = ["none", "hard_novg", "hard_vg", "soft_vg", "oracle"]
+    bar_methods = ["none", "hard_novg", "hard_vg", "soft_vg_re", "oracle"]
     x = np.arange(len(combos))
     bw = 0.155
     for idx_m, m in enumerate(bar_methods):
@@ -262,8 +265,8 @@ def make_fig2():
     ax_b.set_xticklabels([c[2] for c in combos], fontsize=9.2)
     ax_b.set_ylabel("Attack-Window Horizontal RMSE [m]")
     ax_b.set_ylim(0, df2["attack_rmse"].quantile(0.99) * 1.18)
-    ax_b.set_title("(e) 20-Seed Attack RMSE Across IMU Grades: Velocity-Gate Protection & ADR Drift Suppression ($v_{\\mathrm{pull}}=2.0$ m/s)", loc="left")
-    ax_b.legend(loc="upper right", ncol=5, frameon=True)
+    ax_b.set_title("(e) 20-Seed Attack RMSE Across IMU Grades: Layer-1 Gating, Soft-Gated Framework & ADR ($v_{\\mathrm{pull}}=2.0$ m/s)", loc="left")
+    ax_b.legend(loc="upper right", ncol=5, frameon=True, fontsize=7.6)
 
     save_fig(fig, "fig2_contamination_mechanism")
 
@@ -297,30 +300,34 @@ def make_fig3():
     ax1.set_title("(a) 30-Seed Attack RMSE (Consumer MEMS + ADR, 95% CI)", loc="left")
     ax1.legend(loc="upper left", ncol=2, frameon=True)
 
-    # Panel (b): Post-Attack Lock-Out Trap at t = 360 s (60 s after spoofing stops!)
-    lock_m = ["huber", "igg3", "mcckf", "cusum", "soft_vg", "soft_vg_re", "oracle"]
+    # Panel (b): Post-Attack Recovery Stall at t = 360 s (60 s after spoofing stops!)
+    df1_s4 = pd.read_csv(RES / "exp1_s4_fp_mckf_eqfpr.csv")
+    df1_all = pd.concat([df1[["seed", "pull", "method", "post_err_360"]],
+                         df1_s4[df1_s4.method == "fp_mckf_3.0"][["seed", "pull", "method", "post_err_360"]]],
+                        ignore_index=True)
+    lock_m = ["huber", "igg3", "mcckf", "fp_mckf_3.0", "cusum", "soft_vg", "soft_vg_re", "oracle"]
     pulls_b = [1.0, 2.0]
     xb = np.arange(len(pulls_b))
-    bw2 = 0.112
+    bw2 = 0.098
     for idx_m, m in enumerate(lock_m):
         means, cis = [], []
         for vp in pulls_b:
-            vals = df1[(df1.pull == vp) & (df1.method == m)]["post_err_360"]
+            vals = df1_all[(df1_all.pull == vp) & (df1_all.method == m)]["post_err_360"]
             means.append(vals.mean())
             cis.append(1.96 * vals.std(ddof=1) / np.sqrt(len(vals)))
         off = (idx_m - (len(lock_m) - 1) / 2) * bw2
-        ax2.bar(xb + off, means, width=bw2 * 0.90, yerr=cis, capsize=2.0,
+        ax2.bar(xb + off, means, width=bw2 * 0.90, yerr=cis, capsize=1.8,
                 color=C[m], edgecolor="#1F2937", linewidth=0.45,
-                label=LABELS[m], error_kw=dict(lw=0.8))
+                label=LABELS[m], error_kw=dict(lw=0.75))
         for j, val in enumerate(means):
-            ax2.text(xb[j] + off, val + cis[j] + 7.0, f"{val:.1f}",
-                     ha="center", va="bottom", fontsize=6.9, rotation=90)
+            ax2.text(xb[j] + off, val + cis[j] + 8.0, f"{val:.1f}",
+                     ha="center", va="bottom", fontsize=6.4, rotation=90)
     ax2.set_xticks(xb)
     ax2.set_xticklabels([f"$v_{{\\mathrm{{pull}}}} = {vp:.1f}$ m/s" for vp in pulls_b])
     ax2.set_ylabel("Post-Attack Residual Error at $t=360$ s [m]")
-    ax2.set_ylim(0, 580)
-    ax2.set_title("(b) Post-Attack Lock-Out Trap (60 s After Attack Ends)", loc="left")
-    ax2.legend(loc="upper left", ncol=2, frameon=True, fontsize=7.6)
+    ax2.set_ylim(0, 680)
+    ax2.set_title("(b) Post-Attack Recovery Stall (60 s After Attack Ends)", loc="left")
+    ax2.legend(loc="upper left", ncol=2, frameon=True, fontsize=6.9)
 
     save_fig(fig, "fig3_main_mc_and_lockout")
 
@@ -471,7 +478,7 @@ def make_fig6():
     ax1.set_xlim(100, 360)
     ax1.set_xlabel("Flight Time [s]")
     ax1.set_ylabel("Horizontal Position Error [m]")
-    ax1.set_title("(a) Recovery vs. Robust-KF Lock-Out ($2.0$ m/s)", loc="left")
+    ax1.set_title("(a) Recovery vs. Robust-KF Stall ($2.0$ m/s)", loc="left")
     ax1.legend(loc="upper left", frameon=True, fontsize=7.3)
 
     # Panel (b): Velocity gate multiplier k_v sensitivity
@@ -538,12 +545,12 @@ def make_fig7():
     ax1.plot(show["spoof_E"], show["spoof_N"], color="#DC2626", ls=":", lw=1.4, alpha=0.85, label="Spoofed GPS ($2.0$ m/s)")
     ax1.plot(show["igg3_E"], show["igg3_N"], color=C["igg3"], ls="-.", lw=1.6, label="IGG-III RKF")
     ax1.plot(show["soft_vg_re_E"], show["soft_vg_re_N"], color=C["soft_vg_re"], lw=2.0, label="Proposed (Soft+VG+Re)")
-    ax1.plot(show["oracle_E"], show["oracle_N"], color="#059669", ls="--", lw=1.4, label="Oracle Bound")
+    ax1.plot(show["oracle_E"], show["oracle_N"], color="#059669", ls="--", lw=1.4, label="Known-Mask ADR Ref.")
     ax1.set_xlabel("East Position [m]")
     ax1.set_ylabel("North Position [m]")
     ax1.set_title("(a) Unseen Pixhawk 6X Circuit (lap_080, 3.98 km)", loc="left")
     ax1.axis("equal")
-    ax1.legend(loc="best", frameon=True, fontsize=7.6)
+    ax1.legend(loc="best", frameon=True, fontsize=7.4)
 
     # Panel (b): Time-series error on unseen lap_080
     ax2 = fig.add_subplot(gs[0, 1])
@@ -555,9 +562,9 @@ def make_fig7():
     ax2.set_xlabel("Flight Time [s]")
     ax2.set_ylabel("Horizontal Position Error [m]")
     ax2.set_title("(b) Error & Recovery Trace (lap_080, $v_{\\mathrm{pull}}=2.0$ m/s)", loc="left")
-    ax2.legend(loc="upper left", frameon=True, fontsize=7.4, ncol=2)
+    ax2.legend(loc="upper left", frameon=True, fontsize=7.2, ncol=2)
 
-    # Panel (c): Full 24-trial (8 unseen laps x 3 dirs) real hardware summary across all 5 conditions
+    # Panel (c): Flight-level (N=8 unseen laps, 3 pull dirs/lap averaged per lap; df=7 95% t-CI)
     ax3 = fig.add_subplot(gs[1, :])
     conds = ["step_0.5", "step_1.0", "step_2.0", "step_3.0", "ramp_0.05"]
     cond_labels = ["Step 0.5 m/s\n(Sub-Gust Floor)", "Step 1.0 m/s\n(Transition)",
@@ -568,19 +575,20 @@ def make_fig7():
     for idx_m, m in enumerate(show_m):
         means, cis = [], []
         for cd in conds:
-            vals = df7[(df7.condition == cd) & (df7.method == m)]["attack_rmse"]
-            means.append(vals.mean())
-            cis.append(1.96 * vals.std(ddof=1) / np.sqrt(len(vals)))
+            lap_means = df7[(df7.condition == cd) & (df7.method == m)].groupby("lap")["attack_rmse"].mean()
+            means.append(lap_means.mean())
+            t_crit = float(stats.t.ppf(0.975, len(lap_means) - 1))
+            cis.append(t_crit * lap_means.std(ddof=1) / np.sqrt(len(lap_means)))
         off = (idx_m - (len(show_m) - 1) / 2) * bw
         ax3.bar(x + off, means, width=bw * 0.90, yerr=cis, capsize=1.8,
                 color=C[m], edgecolor="#1F2937", linewidth=0.45,
                 label=LABELS[m], error_kw=dict(lw=0.72))
     ax3.set_xticks(x)
     ax3.set_xticklabels(cond_labels, fontsize=8.8)
-    ax3.set_ylim(0, 380)
+    ax3.set_ylim(0, 405)
     ax3.set_ylabel("Attack-Window Horizontal RMSE [m]")
-    ax3.set_title("(c) Unseen Cross-Session Pixhawk 6X Benchmark (24 Trials/Condition = 8 Unseen Laps × 3 Pull Directions, 95% CI)", loc="left")
-    ax3.legend(loc="upper left", ncol=5, frameon=True, fontsize=7.5)
+    ax3.set_title("(c) Unseen Pixhawk 6X Offline Replay (8 Unseen Laps, 3 Dirs/Lap; Flight-Level 95% CI, df = 7)", loc="left")
+    ax3.legend(loc="upper left", ncol=5, frameon=True, fontsize=7.2)
 
     save_fig(fig, "fig7_real_pixhawk6x")
 
@@ -595,12 +603,13 @@ def make_fig8():
 
     fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(13.8, 4.3), gridspec_kw={"wspace": 0.48})
 
-    # Panel (a): Classifier Backbone Generalization on Real Pixhawk 6X (AUC vs Benign FPR)
+    # Panel (a): Classifier Backbone Generalization on Real Pixhawk 6X (AUC vs Benign FPR, 24 trials)
     sub_r = df9a[df9a.domain == "real_pixhawk"].copy()
     order = ["LogReg", "RF_50_d8", "RF_300_d12", "HistGB", "MLP_64_32"]
-    pretty = ["LogReg\n(0.11ms)", "RF-50\n(1.20ms)", "RF-300\n(5.92ms)",
-              "HistGB\n(0.98ms)", "MLP\n(0.11ms)"]
     sub_r = sub_r.set_index("model").loc[order]
+    short_names = {"LogReg": "LogReg", "RF_50_d8": "RF-50", "RF_300_d12": "RF-300",
+                   "HistGB": "HistGB", "MLP_64_32": "MLP"}
+    pretty = [f"{short_names[m]}\n({sub_r.loc[m, 'infer_ms']:.2f}ms)" for m in order]
     x = np.arange(len(order))
     b1 = ax1.bar(x - 0.19, sub_r["roc_auc"] * 100.0, width=0.36, color="#1D4ED8",
                  edgecolor="#1F2937", lw=0.5, label="ROC-AUC [%]")
@@ -611,7 +620,7 @@ def make_fig8():
         ax1.text(x[i] + 0.19, fpr_v + 1.8, f"{fpr_v:.1f}", ha="center", fontsize=7.1, color="#991B1B", fontweight="bold")
     ax1.set_xticks(x)
     ax1.set_xticklabels(pretty, fontsize=7.5)
-    ax1.set_ylim(0, 112)
+    ax1.set_ylim(0, 114)
     ax1.set_ylabel("Score / False-Alarm Rate [%]")
     ax1.set_title("(a) Real Pixhawk 6X Classifier Ablation", loc="left")
     ax1.legend(loc="upper right", frameon=True, fontsize=7.6)
@@ -642,7 +651,7 @@ def make_fig8():
 
     # Panel (c): Mean vs. Median Post-Attack Residual at t=360 s (Exp 1, 2.0 m/s)
     m_list = ["huber", "igg3", "mcckf", "cusum", "soft_vg", "soft_vg_re", "oracle"]
-    m_short = ["Huber", "IGG-III", "MCCKF", "CUSUM", "Soft+VG", "Proposed", "Oracle"]
+    m_short = ["Huber", "IGG-III", "CW-ESKF", "CUSUM", "Soft+VG", "Proposed", "KM-Ref"]
     sub2 = df1[df1.pull == 2.0]
     means = [sub2[sub2.method == m]["post_err_360"].mean() for m in m_list]
     meds = [sub2[sub2.method == m]["post_err_360"].median() for m in m_list]

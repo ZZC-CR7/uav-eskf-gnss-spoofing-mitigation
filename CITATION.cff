@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use this code or benchmark results, please cite the accompanying manuscript."
-title: "Mitigating Delay-Window State Contamination and Post-Attack Lock-Out in Fixed-Wing UAV 3D INS/GNSS Navigation Under Gradual GNSS Spoofing"
+message: "If you use this code or benchmark results, please cite this repository and the accompanying manuscript."
+title: "Mitigating Delay-Window Contamination and Post-Attack Recovery Stall in Fixed-Wing UAV 3D INS/GNSS Under Gradual Spoofing"
 type: software
 authors:
   - family-names: Zhu
@@ -18,11 +18,11 @@ keywords:
   - robust filtering
   - fixed-wing UAV
 preferred-citation:
-  type: article
+  type: generic
   authors:
     - family-names: Zhu
       given-names: Zechuan
       orcid: "https://orcid.org/0009-0003-0697-7795"
-  title: "Mitigating Delay-Window State Contamination and Post-Attack Lock-Out in Fixed-Wing UAV 3D INS/GNSS Navigation Under Gradual GNSS Spoofing"
-  journal: "Measurement"
+  title: "Mitigating Delay-Window Contamination and Post-Attack Recovery Stall in Fixed-Wing UAV 3D INS/GNSS Under Gradual Spoofing"
+  notes: "Manuscript prepared for Aerospace Systems (Springer Nature)"
   year: 2026

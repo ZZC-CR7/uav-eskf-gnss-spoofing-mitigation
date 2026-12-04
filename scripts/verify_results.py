@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Quick verification script summarizing all published manuscript tables (Exps 1-9)
-directly from the committed benchmark CSV files under ../results/.
+"""Quick verification script summarizing all manuscript tables (Exps 1-10 plus
+substantive revision ablations S1, S2, S4, S5, S7, S8) directly from the
+committed benchmark CSV files under ../results/.
 """
 import pathlib
 import pandas as pd
@@ -15,56 +16,67 @@ def main():
           f"RMSE none={b1.rmse_none.mean():.2f} m vs soft_vg_re={b1.rmse_soft_vg_re.mean():.2f} m")
 
     df1 = pd.read_csv(RES / "exp1_main_mc.csv")
-    print("\n=== Table 3: Exp 1 Main 30-Seed MC (11 methods, Attack RMSE / Post@360 [m]) ===")
+    print("\n=== Table 4: Exp 1 Main 30-Seed MC (Attack RMSE / Post@360 [m]) ===")
     print(df1.groupby(["method", "pull"])[["attack_rmse", "post_err_360"]].mean().unstack("pull").round(2).to_string())
-    sub2 = df1[df1.pull == 2.0]
-    print(f"  2.0 m/s Post@360 Medians: soft_vg_re={sub2[sub2.method=='soft_vg_re']['post_err_360'].median():.2f} m | "
-          f"oracle={sub2[sub2.method=='oracle']['post_err_360'].median():.2f} m | "
-          f"mcckf={sub2[sub2.method=='mcckf']['post_err_360'].median():.2f} m")
+    df1_s4 = pd.read_csv(RES / "exp1_s4_fp_mckf_eqfpr.csv")
+    print("\n=== Table 4 (S4 Additions: FP-MCKF & Equal-FPR NIS/CUSUM, 30 Seeds) ===")
+    print(df1_s4.groupby(["method", "pull"])[["attack_rmse", "post_err_360", "recovered_5m"]].mean().unstack("pull").round(2).to_string())
 
     df2 = pd.read_csv(RES / "exp2_pure_ins_ablation.csv")
-    print("\n=== Table 4: Exp 2 Delay-Window Contamination & Pure-INS vs ADR (20 seeds) ===")
+    print("\n=== Table 5: Exp 2 Delay-Window Contamination & Pure-INS vs ADR (20 seeds) ===")
     print(df2.groupby(["imu_grade", "use_adr", "method"])[["attack_rmse", "end_err_300", "max_ba_err", "max_tilt_deg"]]
           .mean().round(3).to_string())
 
     df3 = pd.read_csv(RES / "exp3_ramp_pulloff.csv")
-    print("\n=== Table 5: Exp 3 Zero-Shot Smooth-Ramp Pull-Off (20 seeds) ===")
+    print("\n=== Table 6: Exp 3 Zero-Shot Smooth-Ramp Pull-Off (20 seeds) ===")
     print(df3.groupby(["method", "a_pull"])[["attack_rmse", "post_err_360"]].mean().unstack("a_pull").round(2).to_string())
+    df3_s4 = pd.read_csv(RES / "exp3_s4_fp_mckf_eqfpr.csv")
+    print("  S4 Smooth-Ramp Additions:")
+    print(df3_s4.groupby(["method", "a_pull"])[["attack_rmse", "post_err_360"]].mean().unstack("a_pull").round(2).to_string())
 
     b7 = pd.read_csv(RES / "exp7_real_benign.csv")
     df7 = pd.read_csv(RES / "exp7_real_pixhawk.csv")
-    print("\n=== Table 7: Exp 7 Real Pixhawk 6X Cross-Session Validation (IDF_DS) ===")
-    print(f"  Unseen Benign (8 laps): Mean FPR={b7.fpr_05.mean()*100:.2f}% | Zero-FA={(b7.fa_05==0).sum()}/8 | "
+    print("\n=== Table 8: Exp 7 Real Pixhawk 6X Offline Replay (PX4-Clean, 8 Unseen Laps) ===")
+    print(f"  Unseen Benign (8 laps): Per-lap mean FPR={b7.fpr_05.mean()*100:.2f}% | Zero-FA={(b7.fa_05==0).sum()}/8 | "
           f"RMSE none={b7.rmse_none.mean():.2f} m vs soft_vg_re={b7.rmse_soft_vg_re.mean():.2f} m")
     print(df7.groupby(["method", "condition"])[["attack_rmse", "post_end_err"]].mean().unstack("condition").round(2).to_string())
 
-    print("\n=== Table 8: Exp 9A Classifier Backbone & Embedded Pruning ===")
+    df7_fp = pd.read_csv(RES / "exp7_s4_fp_mckf.csv")
+    print("  Real Exp 7 FP-MCKF (Chen 2017):")
+    print(df7_fp.groupby("condition")[["attack_rmse", "post_end_err"]].mean().round(2).to_string())
+
+    print("\n=== Table 9: Exp 7 Flight-Level (N=8) & Session-Pair (N=4) Cluster Stats + Raw-Mag AHRS ===")
+    df_cl = pd.read_csv(RES / "exp7_flight_cluster_stats.csv")
+    print(df_cl[df_cl.baseline == "none"][[
+        "heading_source", "condition", "mean_diff_m", "ci95_lo_m", "ci95_hi_m",
+        "lap_p_ttest", "lap_p_holm5", "lap_p_perm256", "ses_p_ttest"
+    ]].round(5).to_string(index=False))
+
+    print("\n=== Table 10: Exp 8 Detailed Desktop Runtime & Memory ===")
+    print(pd.read_csv(RES / "exp8_runtime_detailed.csv")[["component", "mean_ms", "p95_ms", "max_ms", "ms_per_flight_s"]].round(4).to_string(index=False))
+
+    print("\n=== Table 11: Exp 9A Synchronized Classifier Backbones (24 Real Injections) ===")
     print(pd.read_csv(RES / "exp9a_classifiers.csv").round(3).to_string(index=False))
 
-    print("\n=== Table 9 (Left): Exp 9B Benign Physical Wind-Shear Boundary ===")
+    print("\n=== Table 12(a): Exp 9B Benign Physical Wind-Shear Boundary ===")
     print(pd.read_csv(RES / "exp9b_wind_shear.csv").groupby("shear_ms")[["post_shear_fpr", "rmse_none", "rmse_soft_vg", "rmse_soft_vg_re"]].mean().round(3).to_string())
 
-    print("\n=== Table 9 (Right): Exp 9C Real Pixhawk 6X Online Pitot Self-Calibration ===")
+    print("\n=== Table 12(b): Exp 9C Real Pixhawk 6X Online Pitot Self-Calibration ===")
     print(pd.read_csv(RES / "exp9c_online_pitot.csv").groupby("mode")[["k_est", "benign_fpr", "benign_rmse", "rmse_step2", "rmse_step3"]].mean().round(3).to_string())
 
-    print("\n=== Exp 8: Single-Core Python Runtime ===")
-    print(pd.read_csv(RES / "exp8_runtime.csv").round(4).to_string(index=False))
-
-    print("\n=== Table 10 (Left): Exp 10A Robust-KF Threshold Sweep (20 seeds, 2.0 m/s) ===")
+    print("\n=== Table 13(a): Exp 10A Robust-KF Threshold Sweep ===")
     df10a = pd.read_csv(RES / "exp10a_rkf_sweep.csv")
     print(df10a.groupby(["family", "config"], sort=False)[["benign_rmse", "attack_rmse", "post_err_360", "recovered_5m"]].mean().round(2).to_string())
 
-    print("\n=== Table 10 (Right): Exp 10B Two-Wave (540 s) & 3D Spoofing (20 seeds) ===")
-    df10b_mw = pd.read_csv(RES / "exp10b_multiwave.csv")
-    print(df10b_mw.groupby("method")[["wave1_rmse", "rec1_err", "wave2_rmse", "rec2_err", "both_rec_ok"]].mean().round(2).to_string())
-    df10b_3d = pd.read_csv(RES / "exp10b_3d_spoof.csv")
-    print(df10b_3d.groupby("method")[["atk_rmse_h", "atk_rmse_v", "atk_rmse_3d", "post_3d_360"]].mean().round(2).to_string())
+    print("\n=== Table 13(b): Exp 10B Two-Wave (540 s) & 3D Spoofing ===")
+    print(pd.read_csv(RES / "exp10b_multiwave.csv").groupby("method")[["wave1_rmse", "rec1_err", "wave2_rmse", "rec2_err", "both_rec_ok"]].mean().round(2).to_string())
+    print(pd.read_csv(RES / "exp10b_3d_spoof.csv").groupby("method")[["atk_rmse_h", "atk_rmse_v", "atk_rmse_3d", "post_3d_360"]].mean().round(2).to_string())
 
-    print("\n=== Exp 10C: Layer-3 (N_re, rdot_max) Pareto Sweep (20 seeds) ===")
-    df10c = pd.read_csv(RES / "exp10c_reacq_pareto.csv")
-    print(df10c.groupby(["pull", "reengage_win", "reengage_slope"])[["attack_rmse", "post_err_360", "recovered_5m"]].mean().round(2).head(12).to_string())
+    print("\n=== S7: ESKF Discretization & Sola Reset Regression Check ===")
+    df_s7 = pd.read_csv(RES / "exp_s7_eskf_discretization.csv")
+    print(df_s7.groupby(["use_adr", "method", "variant"])[["attack_rmse", "post_err_360"]].mean().unstack("variant").round(4).to_string())
 
-    print("\nALL CSV VERIFICATIONS (EXPS 1-10) PASSED!")
+    print("\nALL CSV VERIFICATIONS (EXPS 1-10 + S1/S2/S4/S5/S7/S8) PASSED!")
 
 
 if __name__ == "__main__":
