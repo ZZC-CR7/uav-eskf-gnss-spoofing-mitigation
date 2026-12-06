@@ -258,13 +258,18 @@ def run_exp9a():
     for lp in TEST_LAPS:
         sb = load_idf_lap(lp, cal_sec=CAL_EPOCHS, fixed_pitot_scale=k_air)
         Fb = extract_features_3d(sb, cal_epochs=CAL_EPOCHS); Fb[:, 9] = 0.0
-        s2 = load_idf_lap(lp, cal_sec=CAL_EPOCHS, fixed_pitot_scale=k_air)
-        s2.inject_step_pulloff(REAL_T_ATK, REAL_T_END, 2.0, seed=1000)
-        F2, wh2 = extract_features_3d(s2, cal_epochs=CAL_EPOCHS, return_wind=True); F2[:, 9] = 0.0
-        s3 = load_idf_lap(lp, cal_sec=CAL_EPOCHS, fixed_pitot_scale=k_air)
-        s3.inject_step_pulloff(REAL_T_ATK, REAL_T_END, 3.0, seed=1000)
-        F3, wh3 = extract_features_3d(s3, cal_epochs=CAL_EPOCHS, return_wind=True); F3[:, 9] = 0.0
-        real_cache.append((Fb, s2, F2, wh2, s3, F3, wh3))
+        s2_list, s3_list = [], []
+        for ti in range(3):
+            seed_val = 1000 + ti * 37
+            s2 = load_idf_lap(lp, cal_sec=CAL_EPOCHS, fixed_pitot_scale=k_air)
+            s2.inject_step_pulloff(REAL_T_ATK, REAL_T_END, 2.0, seed=seed_val)
+            F2, wh2 = extract_features_3d(s2, cal_epochs=CAL_EPOCHS, return_wind=True); F2[:, 9] = 0.0
+            s2_list.append((s2, F2, wh2))
+            s3 = load_idf_lap(lp, cal_sec=CAL_EPOCHS, fixed_pitot_scale=k_air)
+            s3.inject_step_pulloff(REAL_T_ATK, REAL_T_END, 3.0, seed=seed_val)
+            F3, wh3 = extract_features_3d(s3, cal_epochs=CAL_EPOCHS, return_wind=True); F3[:, 9] = 0.0
+            s3_list.append((s3, F3, wh3))
+        real_cache.append((Fb, s2_list, s3_list))
 
     rows = []
     # Benchmark on Simulation
@@ -324,20 +329,21 @@ def run_exp9a():
         inf_ms = (time.perf_counter() - t_s) * 1000.0 / 200.0
 
         y_true_all, y_score_all, fprs, rmse2s, rmse3s = [], [], [], [], []
-        for Fb, s2, F2, wh2, s3, F3, wh3 in real_cache:
+        for Fb, s2_list, s3_list in real_cache:
             ps_b = predict_probs_3d(mdl, Fb, warmup_zero=CAL_EPOCHS)
             fprs.append(float(np.mean(ps_b[CAL_EPOCHS:] >= 0.5)))
             y_true_all.append(np.zeros(len(ps_b) - CAL_EPOCHS))
             y_score_all.append(ps_b[CAL_EPOCHS:])
-            for s_a, F_a, wh_a, bucket in [(s2, F2, wh2, rmse2s), (s3, F3, wh3, rmse3s)]:
-                ps_a = predict_probs_3d(mdl, F_a, warmup_zero=CAL_EPOCHS)
-                y_true_all.append(s_a.attack_mask_gnss[s_a.g_attack:s_a.g_end].astype(int))
-                y_score_all.append(ps_a[s_a.g_attack:s_a.g_end])
-                p_h, _, _ = run_eskf_strategy(s_a, method="soft_vg_re", p_spoof_gnss=ps_a,
-                                              w_hat_gnss=wh_a, use_airdata_coasting=True,
-                                              sigma_adr=1.2, reengage_win=8, reengage_std=3.0)
-                err = np.linalg.norm(p_h[:, 0:2] - s_a.traj.p[:, 0:2], axis=1)
-                bucket.append(float(np.sqrt(np.mean(err[s_a.i_attack:s_a.i_end] ** 2))))
+            for lst, bucket in [(s2_list, rmse2s), (s3_list, rmse3s)]:
+                for s_a, F_a, wh_a in lst:
+                    ps_a = predict_probs_3d(mdl, F_a, warmup_zero=CAL_EPOCHS)
+                    y_true_all.append(s_a.attack_mask_gnss[s_a.g_attack:s_a.g_end].astype(int))
+                    y_score_all.append(ps_a[s_a.g_attack:s_a.g_end])
+                    p_h, _, _ = run_eskf_strategy(s_a, method="soft_vg_re", p_spoof_gnss=ps_a,
+                                                  w_hat_gnss=wh_a, use_airdata_coasting=True,
+                                                  sigma_adr=1.2, reengage_win=8, reengage_std=3.0)
+                    err = np.linalg.norm(p_h[:, 0:2] - s_a.traj.p[:, 0:2], axis=1)
+                    bucket.append(float(np.sqrt(np.mean(err[s_a.i_attack:s_a.i_end] ** 2))))
         auc = float(roc_auc_score(np.concatenate(y_true_all), np.concatenate(y_score_all)))
         rows.append(dict(
             domain="real_pixhawk", model=name, roc_auc=auc,

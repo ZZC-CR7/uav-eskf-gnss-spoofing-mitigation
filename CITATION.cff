@@ -2,6 +2,8 @@ cff-version: 1.2.0
 message: "If you use this code or benchmark results, please cite this repository and the accompanying manuscript."
 title: "Mitigating Delay-Window Contamination and Post-Attack Recovery Stall in Fixed-Wing UAV 3D INS/GNSS Under Gradual Spoofing"
 type: software
+version: "v2.0-aerospace-systems"
+date-released: "2026-12-06"
 authors:
   - family-names: Zhu
     given-names: Zechuan
@@ -24,5 +26,5 @@ preferred-citation:
       given-names: Zechuan
       orcid: "https://orcid.org/0009-0003-0697-7795"
   title: "Mitigating Delay-Window Contamination and Post-Attack Recovery Stall in Fixed-Wing UAV 3D INS/GNSS Under Gradual Spoofing"
-  notes: "Manuscript prepared for Aerospace Systems (Springer Nature)"
+  notes: "Research Article submitted to Aerospace Systems (Springer Nature)"
   year: 2026

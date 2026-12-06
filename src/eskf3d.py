@@ -166,8 +166,11 @@ class ESKF3D:
         _, theta, psi_hat = quat_to_euler(self.q)
         innov = np.array([wrap_pi(z_psi - psi_hat)])
         t_th = np.tan(np.clip(theta, -1.2, 1.2))
-        self._Hy[0, 6] = -np.cos(psi_hat) * t_th
-        self._Hy[0, 7] = -np.sin(psi_hat) * t_th
+        # Left-multiplicative NED attitude error R_true = Exp(dtheta) * R_hat:
+        # r1 = [cos(th)*cos(psi), cos(th)*sin(psi), -sin(th)]^T, dr1 = dtheta x r1
+        # => dpsi = +cos(psi)*tan(th)*dth_N + sin(psi)*tan(th)*dth_E + dth_D
+        self._Hy[0, 6] = np.cos(psi_hat) * t_th
+        self._Hy[0, 7] = np.sin(psi_hat) * t_th
         self._inject_and_joseph(self._Hy, innov, np.array([[self.r_yaw]]))
         return float(innov[0])
 

@@ -95,10 +95,10 @@ def make_fig9():
                     ha="center", va="bottom", fontsize=6.7, fontweight="bold", color="#1E293B")
         else:
             ax.text(b.get_x() + b.get_width() / 2, val + sems[i] + 10, f"{val:.1f}\n(med\n0.71)",
-                    ha="center", va="bottom", fontsize=5.8, fontweight="bold", color=C["soft_vg_re"])
+                    ha="center", va="bottom", fontsize=6.4, fontweight="bold", color=C["soft_vg_re"])
 
-    ax.text(4.50, 524, "All 9 RKF tunings: 0% recovery in 60 s (315–372 m)",
-            ha="center", va="center", fontsize=6.1, fontweight="bold", color="#991B1B",
+    ax.text(4.50, 526, "All 9 RKF tunings: 0% recovery in 60 s (315–372 m)",
+            ha="center", va="center", fontsize=6.4, fontweight="bold", color="#991B1B",
             bbox=dict(boxstyle="round,pad=0.22", fc="#FEF2F2", ec="#FCA5A5", lw=0.9))
     ax.set_xticks(x)
     ax.set_xticklabels(xlabels, fontsize=6.9)

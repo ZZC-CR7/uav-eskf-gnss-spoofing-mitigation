@@ -76,7 +76,7 @@ TEST_LAPS = [IDF_BASE / f"lap_{k:03d}" for k in TEST_IDS]
 REAL_T_ATK = 75.0
 REAL_T_END = 195.0
 CAL_EPOCHS = 60
-N_JOBS = min(12, os.cpu_count() or 4)
+N_JOBS = min(20, os.cpu_count() or 4)
 
 
 # =============================================================================
@@ -155,10 +155,11 @@ class ESKF3DExact(ESKF3D):
         IKH = self.I15 - K @ H
         P = IKH @ self.P @ IKH.T + K @ R_mat @ K.T
 
-        # Sola left-multiplicative attitude error-state reset Jacobian:
-        # G_theta = I - 0.5 * [dtheta]_x (Sola 2017, Sec. 6.3)
+        # Sola global left-multiplicative attitude error-state reset Jacobian:
+        # Exp(dtheta^+) = Exp(dtheta) Exp(-dtheta_hat) => G_theta = I + 0.5 * [dtheta_hat]_x
+        # (Sola 2017, Sec. 7.3.3, Eq. (317))
         G = self.I15.copy()
-        G[6:9, 6:9] = np.eye(3) - 0.5 * _skew(dtheta)
+        G[6:9, 6:9] = np.eye(3) + 0.5 * _skew(dtheta)
         P = G @ P @ G.T
         self.P = 0.5 * (P + P.T)
         return K, S
@@ -1219,10 +1220,9 @@ def main():
     run_s4_baselines()
     clf_sim = build_detector()
     run_s7_discretization_check(clf_sim)
-    run_v2_sync_exp9a()
     run_s2_cluster_stats(df_rm)
     run_s5_s8_audits(clf_sim)
-    print(f"\nALL 6 SUBSTANTIVE REVISION ABLATIONS & AUDITS COMPLETE in {time.time()-T0:.1f}s!", flush=True)
+    print(f"\nALL SUBSTANTIVE REVISION ABLATIONS & AUDITS COMPLETE in {time.time()-T0:.1f}s!", flush=True)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,11 @@
+benchmark,pre_r1_wrong_sign,post_r1_fixed_sign,delta
+Exp1_2.0_soft_vg_re_atk_m,35.7782,35.8141,0.0359
+Exp1_2.0_soft_vg_re_post_m,10.9892,10.9876,-0.0016
+Exp2_ConsINS_soft_vg_re_atk_m,127.1191,127.0988,-0.0203
+Exp2_IndINS_hard_vg_atk_m,72.3718,55.7213,-16.6505
+Exp2_ConsADR_soft_vg_re_atk_m,34.8906,34.9533,0.0627
+Exp3_ramp0.05_soft_vg_re_atk_m,43.203,43.6243,0.4213
+Exp7_PX4_2.0_soft_vg_re_atk_m,79.0966,81.8074,2.7108
+Exp7_PX4_3.0_soft_vg_re_atk_m,52.7644,52.9177,0.1533
+Exp7_RawMag_2.0_soft_vg_re_atk_m,116.8585,116.9895,0.131
+Exp7_RawMag_3.0_soft_vg_re_atk_m,71.2948,72.0726,0.7778

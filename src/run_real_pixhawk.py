@@ -27,8 +27,10 @@ from real_idf_loader import load_idf_lap
 from eskf3d import run_eskf_strategy
 from detector3d import extract_features_3d, train_rf_detector, predict_probs_3d
 
-BASE = pathlib.Path(__file__).resolve().parents[1] / "data" / "idf_pixhawk"
-OUT = pathlib.Path(__file__).resolve().parents[1] / "results"
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+_CANDS = [ROOT / "data" / "idf_pixhawk", ROOT.parent / "c3_realdata" / "idf_pixhawk"]
+BASE = next((p for p in _CANDS if (p / "lap_050").exists()), _CANDS[0])
+OUT = ROOT / "results"
 OUT.mkdir(parents=True, exist_ok=True)
 
 TRAIN_LAPS = [BASE / f"lap_{k:03d}" for k in [1, 2, 3, 4, 20, 21, 40, 41]]
@@ -38,7 +40,7 @@ METHODS = ["none", "nis", "huber", "igg3", "mcckf", "cusum",
 T_ATK = 75.0
 T_END = 195.0
 CAL_EPOCHS = 60
-N_JOBS = 10
+N_JOBS = 16
 
 
 def calibrate_airframe_pitot_scale(train_laps):

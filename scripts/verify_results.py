@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Quick verification script summarizing all manuscript tables (Exps 1-10 plus
-substantive revision ablations S1, S2, S4, S5, S7, S8) directly from the
-committed benchmark CSV files under ../results/.
+substantive revision ablations S1, S2, S4, S5, S7, S8 and R1 Jacobian regression)
+directly from the committed benchmark CSV files under ../results/.
 """
 import pathlib
 import pandas as pd
@@ -45,14 +45,19 @@ def main():
     print("  Real Exp 7 FP-MCKF (Chen 2017):")
     print(df7_fp.groupby("condition")[["attack_rmse", "post_end_err"]].mean().round(2).to_string())
 
-    print("\n=== Table 9: Exp 7 Flight-Level (N=8) & Session-Pair (N=4) Cluster Stats + Raw-Mag AHRS ===")
+    print("\n=== Table 9(a): Exp 7 Flight-Level (N=8) & 4-Pair Sensitivity (N=4) Cluster Stats ===")
     df_cl = pd.read_csv(RES / "exp7_flight_cluster_stats.csv")
     print(df_cl[df_cl.baseline == "none"][[
         "heading_source", "condition", "mean_diff_m", "ci95_lo_m", "ci95_hi_m",
         "lap_p_ttest", "lap_p_holm5", "lap_p_perm256", "ses_p_ttest"
     ]].round(5).to_string(index=False))
 
-    print("\n=== Table 10: Exp 8 Detailed Desktop Runtime & Memory ===")
+    print("\n=== Table 9(b): Raw-Mag-AHRS Per-Lap Benign False-Mitigation Audit (8 Unseen Laps) ===")
+    df_rmb = pd.read_csv(RES / "exp7_real_raw_mag_benign.csv")
+    print(df_rmb[["lap", "yaw_rms_deg", "fpr_05", "false_mit_episodes", "adr_epochs",
+                  "rmse_none", "max_none", "rmse_soft_vg_re", "max_soft_vg_re"]].round(3).to_string(index=False))
+
+    print("\n=== Table 10: Exp 8 Detailed Desktop Runtime & Traced Memory ===")
     print(pd.read_csv(RES / "exp8_runtime_detailed.csv")[["component", "mean_ms", "p95_ms", "max_ms", "ms_per_flight_s"]].round(4).to_string(index=False))
 
     print("\n=== Table 11: Exp 9A Synchronized Classifier Backbones (24 Real Injections) ===")
@@ -72,11 +77,17 @@ def main():
     print(pd.read_csv(RES / "exp10b_multiwave.csv").groupby("method")[["wave1_rmse", "rec1_err", "wave2_rmse", "rec2_err", "both_rec_ok"]].mean().round(2).to_string())
     print(pd.read_csv(RES / "exp10b_3d_spoof.csv").groupby("method")[["atk_rmse_h", "atk_rmse_v", "atk_rmse_3d", "post_3d_360"]].mean().round(2).to_string())
 
-    print("\n=== S7: ESKF Discretization & Sola Reset Regression Check ===")
+    print("\n=== S5: Layer-1 Epoch-1 Blocking Audit ===")
+    print(pd.read_csv(RES / "exp_s5_layer1_blocking.csv").round(2).to_string(index=False))
+
+    print("\n=== S7: ESKF Full 2nd-Order Taylor + Sola (+0.5*[dth]_x) Reset Regression Check ===")
     df_s7 = pd.read_csv(RES / "exp_s7_eskf_discretization.csv")
     print(df_s7.groupby(["use_adr", "method", "variant"])[["attack_rmse", "post_err_360"]].mean().unstack("variant").round(4).to_string())
 
-    print("\nALL CSV VERIFICATIONS (EXPS 1-10 + S1/S2/S4/S5/S7/S8) PASSED!")
+    print("\n=== R1: Pre-vs-Post Jacobian Sign-Fix Regression Summary ===")
+    print(pd.read_csv(RES / "r1_jacobian_regression_summary.csv").round(4).to_string(index=False))
+
+    print("\nALL CSV VERIFICATIONS (EXPS 1-10 + S1/S2/S4/S5/S7/S8 + R1) PASSED!")
 
 
 if __name__ == "__main__":

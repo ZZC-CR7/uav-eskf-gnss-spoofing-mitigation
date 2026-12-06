@@ -22,7 +22,7 @@ from eskf3d import ESKF3D, run_eskf_strategy
 from detector3d import extract_features_3d, predict_probs_3d
 from run_sim_benchmarks import build_detector, DT, T_TOTAL, T_ATTACK, T_END
 
-OUT = pathlib.Path(__file__).resolve().parents[1] / "c3_results"
+OUT = pathlib.Path(__file__).resolve().parents[1] / "results"
 OUT.mkdir(parents=True, exist_ok=True)
 N_JOBS = 20
 
