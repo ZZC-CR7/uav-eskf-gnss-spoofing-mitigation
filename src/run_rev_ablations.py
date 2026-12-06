@@ -6,21 +6,21 @@ overwriting existing main-benchmark CSVs (except synchronizing Exp 9A real-fligh
 classifier evaluation to all 3 pull directions per lap so Tables 7 and 8 match
 identically):
 
-  1) S1: 100% GNSS-free, PX4-EKF2-free raw 3-axis magnetometer AHRS heading
-         ablation on all 8 unseen Pixhawk 6X test laps (benign + 5 attack
-         regimes x 3 directions = 120 trials).
+  1) S1: EKF2-free online raw 3-axis magnetometer AHRS heading ablation
+         (GNSS-free online heading propagation) on all 8 unseen Pixhawk 6X
+         test laps (benign + 5 attack regimes x 3 directions = 120 trials).
   2) S4: True Chen et al. (2017, Automatica) fixed-point iterative MCKF
          (FP-MCKF) + equal-benign-FPR calibrated chi-squared NIS and CUSUM
          baselines on Exp 1 (30 seeds), Exp 3 (20 seeds), and Exp 7 (8 laps).
-  3) S7: Exact full 2nd-order state transition (I + F*dt + 0.5*F^2*dt^2) plus
-         Sola left-multiplicative attitude reset Jacobian G = I - 0.5*[dtheta]_x
-         regression verification against sparse eskf3d.py.
+  3) S7: Full 2nd-order Taylor truncation (I + F*dt + 0.5*F^2*dt^2) plus
+         Sola first-order global left-multiplicative attitude reset Jacobian
+         G = I + 0.5*[dtheta]_x (Eq. 317) regression check vs sparse eskf3d.py.
   4) V2: Synchronize Exp 9A real-flight classifier backbone ablation to all 3
          pull directions per lap (24 injections, matching Exp 7 identically).
-  5) S2: Flight-level (8 laps, df=7) and session-level (4 lap pairs, df=3)
-         cluster statistics (paired t-test, 95% CI, exact permutation test,
-         Holm-Bonferroni adjusted p, cluster bootstrap CI) for both original
-         PX4-heading and raw-magnetometer-AHRS Exp 7 results.
+  5) S2: Flight-level (8 unseen laps, df=7) and 4-pair consecutive-lap
+         clustering sensitivity (df=3) paired statistics (t-test, 95% CI,
+         exact permutation test, Holm-Bonferroni adjusted p, bootstrap CI)
+         for both PX4-Clean-Heading and Raw-Mag-AHRS Exp 7 results.
   6) S5 & S8: Layer-1 epoch-1 velocity-gate blocking probability under noise,
          flight-level benign false-mitigation / ADR takeover audit, and full
          end-to-end desktop runtime + memory profiling with hardware metadata.
@@ -80,7 +80,7 @@ N_JOBS = min(20, os.cpu_count() or 4)
 
 
 # =============================================================================
-# Helper: Exact Full 2nd-Order Phi + Sola Reset Jacobian ESKF (for S7)
+# Helper: Full 2nd-Order Taylor Phi + Sola (+0.5*[dtheta]_x) Reset ESKF (S7)
 # and True Fixed-Point Iterative MCKF (Chen et al. 2017, Automatica) (for S4)
 # =============================================================================
 def _skew(v):
@@ -92,7 +92,7 @@ def _skew(v):
 
 
 class ESKF3DExact(ESKF3D):
-    """Exact full 2nd-order Phi = I + F*dt + 0.5*F^2*dt^2 and Sola reset G."""
+    """Full 2nd-order Taylor truncation Phi = I + F*dt + 0.5*F^2*dt^2 and Sola Eq. (317) reset G = I + 0.5*[dtheta]_x."""
 
     def predict(self, f_meas, omega_meas, dt):
         f_b = f_meas - self.ba
@@ -338,7 +338,7 @@ def run_custom_strategy(sensors, method, p_spoof_gnss=None, w_hat_gnss=None,
 
 
 # =============================================================================
-# 1. S1: 100% GNSS-Free, PX4-EKF2-Free Raw Magnetometer AHRS Heading Ablation
+# 1. S1: EKF2-Free Online Raw-Magnetometer AHRS Heading Ablation
 # =============================================================================
 def _euler_to_quat(phi, theta, psi):
     cp, sp = np.cos(0.5 * phi), np.sin(0.5 * phi)
@@ -354,7 +354,7 @@ def _euler_to_quat(phi, theta, psi):
 
 
 def _compute_raw_mag_ahrs(lap_dir, decl_rad=0.0, pitot_scale=0.6896):
-    """Compute 100% GNSS-free, 100% PX4-EKF2-free attitude & heading solely from
+    """Compute online GNSS-free, EKF2-free attitude & heading solely from
     raw sensor_combined_0.csv (IMU), airspeed_0.csv (Pitot), and
     vehicle_magnetometer_0.csv (3-axis magnetometer).
     """
@@ -465,7 +465,7 @@ def calibrate_gnss_free_train_params():
 
 
 def _load_raw_mag_lap_clean_init(lp, k_air, decl_rad):
-    """Load lap with 100% GNSS-free raw mag AHRS and raw-sensor ESKF initialization."""
+    """Load lap with EKF2-free online raw-mag AHRS and raw-sensor ESKF initialization."""
     s = _compute_raw_mag_ahrs(lp, decl_rad=decl_rad, pitot_scale=k_air)
     # Keep traj.p[0], traj.v3[0], traj.q_bn[0] initialized from raw sensors ONLY
     # while saving PX4 EKF2 benign reference separately in s.ref_p_ned for offline scoring!
@@ -570,7 +570,7 @@ def _eval_raw_mag_trial(lp, k_air, decl_rad, clf, spec, ti):
 
 
 def run_s1_raw_mag():
-    print("\n=== [1/6] S1: 100% GNSS-Free Raw-Magnetometer AHRS Heading Ablation ===", flush=True)
+    print("\n=== [1/6] S1: EKF2-Free Online Raw-Magnetometer AHRS Heading Ablation ===", flush=True)
     t0 = time.time()
     k_raw, decl_raw = calibrate_gnss_free_train_params()
     print(f"  Train-calibrated (ZERO PX4 EKF2): k_air = {k_raw:.4f}, decl = {np.rad2deg(decl_raw):+.2f} deg", flush=True)
@@ -639,7 +639,7 @@ def _calibrate_sim_eqfpr_thresholds():
                 eskf.update_gnss_vel(zv, [r_v0]*3)
                 g += 1
         cusum_max_per_flight.append(c_max)
-    # 99.75th percentile -> ~0.25% epoch FPR (exact match to soft_vg_re 0.254%)
+    # 99.75th percentile -> ~0.25% target epoch FPR on training seeds
     nis_gate_eq = float(np.quantile(d2_all, 0.9975))
     # 90th percentile of flight-level CUSUM max -> ~10% flight-level FA rate (matching 3/30=10% flights in soft_vg_re!)
     cusum_h_eq = float(np.quantile(cusum_max_per_flight, 0.90))
@@ -766,7 +766,7 @@ def run_s4_baselines():
 
 
 # =============================================================================
-# 3. S7: Exact Full 2nd-Order Phi + Sola Reset Jacobian Regression Check
+# 3. S7: Full 2nd-Order Taylor Phi + Sola (+0.5*[dtheta]_x) Reset Check
 # =============================================================================
 def _run_s7_seed(seed, clf_sim, use_adr):
     tr = Trajectory3D(dt=DT, t_total=T_TOTAL, seed=seed, wind_speed=2.0, wind_gust_std=0.35)

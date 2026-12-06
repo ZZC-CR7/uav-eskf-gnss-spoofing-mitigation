@@ -5,7 +5,7 @@
 [![Dataset: IDF_DS](https://img.shields.io/badge/Hardware%20Dataset-Zenodo%2016992976-0B5394.svg)](https://doi.org/10.5281/zenodo.16992976)
 [![Release: v2.0-aerospace-systems](https://img.shields.io/badge/Release-v2.0--aerospace--systems-1F6FEB.svg)](CITATION.cff)
 
-Frozen companion codebase (`v2.0-aerospace-systems`), finite-difference Jacobian checks, executed benchmark CSVs, ablation audits, and vector figure generation pipeline accompanying the Research Article submitted to *Aerospace Systems* (Springer Nature):
+Frozen companion codebase (`v2.0-aerospace-systems`), finite-difference Jacobian checks, executed benchmark CSVs, ablation audits, and vector figure generation pipeline prepared for submission to *Aerospace Systems* (Springer Nature):
 
 > **Mitigating Delay-Window Contamination and Post-Attack Recovery Stall in Fixed-Wing UAV 3D INS/GNSS Under Gradual Spoofing**
 > **Author:** Zechuan Zhu, Nanjing University of Science and Technology ([ORCID: 0009-0003-0697-7795](https://orcid.org/0009-0003-0697-7795))
@@ -45,7 +45,7 @@ All benchmarks below were re-executed after verifying left-multiplicative attitu
 - **Benign non-stationary physical wind shear (Exp 9B):** Sustained 2.0–3.0 m/s frontal shifts induce 84.1%–90.5% FPR and `144.52–230.42 m` RMSE vs. `0.70 m` unprotected.
 - **Severe benign false latching under low-rate raw-magnetometer heading (Exp 7 `Raw-Mag-AHRS`, Table 9(b)):** Benign FPR rises to 5.93% per-lap mean (only 2/8 laps zero-FA; 20.92% ADR takeover across 6 episodes in 6/8 laps), causing a prolonged benign false latch on `lap_071` (`154.01 m` RMSE, `295.22 m` peak error, `195/203 s` ADR takeover) and raising 8-lap benign mean RMSE to `24.43 m` (`3.94 m` median) versus `2.21 m` (`2.16 m` median) for `none`.
 - **Desktop Python overhead (Exp 8, AMD Ryzen 9 9955HX, Python 3.12.14):** `13.34 ms/s` with 300 trees (`7.59 ms/s` with 50 depth-8 trees) and `1.89 MB` peak traced Python heap allocations (`tracemalloc` over a full 360 s flight execution, excluding interpreter baseline, total process RSS, and pre-loaded forest storage).
-- **ESKF Jacobian & discretization regression checks (R1 & S7):** `scripts/verify_jacobians.py` verifies left-multiplicative yaw Jacobian $\mathbf{H}_{\psi,\theta}=[\cos\hat\psi\tan\hat\theta,\;\sin\hat\psi\tan\hat\theta,\;1]$ against central finite differences to `8.23e-11` and Solà Eq. (317) global reset $\mathbf{G}_{\theta\theta}=\mathbf{I}_3+\frac{1}{2}[\delta\hat{\boldsymbol{\theta}}]_\times$ to `2.17e-4` ($\mathcal{O}(\|\delta\hat{\boldsymbol{\theta}}\|^2)$). Full second-order Taylor truncation $\mathbf{I}+\mathbf{F}\Delta t+\frac{1}{2}\mathbf{F}^2\Delta t^2$ plus $\mathbf{G}_{\theta\theta}$ matches sparse `eskf3d.py` within `0.001 m` mean (`<= 0.035 m` max) under ADR and `0.14 m` (`< 0.11%`) under pure INS.
+- **ESKF Jacobian & discretization regression checks (R1 & S7):** `scripts/verify_jacobians.py` verifies left-multiplicative yaw Jacobian $\mathbf{H}_{\psi,\theta}=[\cos\hat\psi\tan\hat\theta,\;\sin\hat\psi\tan\hat\theta,\;1]$ against central finite differences to `8.23e-11` and Solà Eq. (317) first-order global reset $\mathbf{G}_{\theta\theta}=\mathbf{I}_3+\frac{1}{2}[\delta\hat{\boldsymbol{\theta}}]_\times$ to `2.17e-4` ($\mathcal{O}(\|\delta\hat{\boldsymbol{\theta}}\|^2)$). Full second-order Taylor truncation $\mathbf{I}+\mathbf{F}\Delta t+\frac{1}{2}\mathbf{F}^2\Delta t^2$ plus $\mathbf{G}_{\theta\theta}$ differs from sparse `eskf3d.py` by `0.001 m` in mean RMSE (`0.003 m` mean and `0.034 m` max per-seed absolute difference) under ADR and `0.14 m` in mean RMSE (`0.44 m` mean and `1.79 m` max per-seed absolute difference) under pure INS.
 
 ---
 
@@ -140,7 +140,7 @@ Experiment 7 and the EKF2-free online raw-magnetometer heading ablation use real
   title        = {Mitigating Delay-Window Contamination and Post-Attack Recovery Stall in Fixed-Wing UAV 3D INS/GNSS Under Gradual Spoofing},
   year         = {2026},
   version      = {v2.0-aerospace-systems},
-  howpublished = {Frozen companion codebase and benchmark archive for Aerospace Systems (Springer Nature)},
+  howpublished = {Frozen companion codebase and benchmark archive prepared for submission to Aerospace Systems (Springer Nature)},
   url          = {https://github.com/ZZC-CR7/uav-eskf-gnss-spoofing-mitigation}
 }
 ```
